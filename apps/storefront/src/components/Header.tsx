@@ -204,6 +204,7 @@ export function Header() {
         </nav>
 
         {megaShown && <MegaMenu dept={megaShown} open={mega !== null} />}
+        <span className="scroll-progress pointer-events-none absolute inset-x-0 -bottom-px h-[3px] bg-gold" aria-hidden />
       </header>
 
       <Sheet open={menu} onClose={() => setMenu(false)} label="Menu" side="start" className="w-[86%] max-w-sm">

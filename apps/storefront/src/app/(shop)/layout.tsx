@@ -4,6 +4,7 @@ import { StoreProvider } from "@/components/StoreProvider";
 import { Header } from "@/components/Header";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer, Toast, WhatsAppFloat } from "@/components/Footer";
+import { ViewTransitionGuard } from "@/components/ViewTransitionGuard";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const catalog = await getCatalog();
@@ -17,6 +18,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <CartDrawer />
         <WhatsAppFloat />
         <Toast />
+        <ViewTransitionGuard />
       </StoreProvider>
     </CatalogProvider>
   );
