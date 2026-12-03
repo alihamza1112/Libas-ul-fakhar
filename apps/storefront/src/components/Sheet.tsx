@@ -53,8 +53,18 @@ export function Sheet({
     };
   }, [open]);
 
+  // Tapping a link inside a panel closes it straight away. Waiting for the URL to
+  // change isn't enough: a link to the current page (or one that only changes
+  // ?filters) never changes the path, and slow pages kept the panel open meanwhile.
+  const onLinkClick = (e: React.MouseEvent) => {
+    // (No defaultPrevented check: Next's <Link> always prevents the default to navigate client-side.)
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = (e.target as Element).closest("a[href]");
+    if (link && panel.current?.contains(link) && link.getAttribute("target") !== "_blank") close.current();
+  };
+
   return (
-    <div className="sheet fixed inset-0 z-50" data-open={open || undefined} inert={!open} role="dialog" aria-modal="true" aria-label={label}>
+    <div className="sheet fixed inset-0 z-50" data-open={open || undefined} inert={!open} role="dialog" aria-modal="true" aria-label={label} onClick={onLinkClick}>
       <button className="sheet-backdrop absolute inset-0 bg-ink/40" aria-label={`Close ${label.toLowerCase()}`} tabIndex={-1} onClick={() => close.current()} />
       <div ref={panel} tabIndex={-1} className={`sheet-panel sheet-${side} outline-none ${className}`}>
         {children}

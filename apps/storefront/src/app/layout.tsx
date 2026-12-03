@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // dir is driven by locale; Urdu (rtl) arrives in Phase 2. Layouts use logical properties.
   return (
-    <html lang="en" dir="ltr" className={`${cormorant.variable} ${jost.variable} h-full antialiased`}>
+    <html lang="en" dir="ltr" data-scroll-behavior="smooth" className={`${cormorant.variable} ${jost.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

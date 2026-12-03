@@ -57,7 +57,7 @@ export function ProductCard({ p, priority = false }: { p: Product; priority?: bo
   const hasHover = photoCount !== 1;
 
   return (
-    <article className="group relative" data-priority={priority || undefined}>
+    <article className="reveal-card group relative" data-priority={priority || undefined}>
       <div className="relative overflow-hidden bg-cream">
         <Link href={`/products/${p.slug}?colour=${encodeURIComponent(colour.name)}`} aria-label={p.name} className="block transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]">
           <ProductPhoto product={p} colour={colour.name} sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" preload={priority} className={`aspect-[4/5] w-full transition-opacity duration-500 ${hasHover ? "group-hover:opacity-0" : ""}`} />
