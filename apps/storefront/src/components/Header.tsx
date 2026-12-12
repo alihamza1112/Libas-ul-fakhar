@@ -9,6 +9,7 @@ import { formatPKR } from "@/lib/pricing";
 import { POPULAR_SEARCHES, searchProducts } from "@/lib/search";
 import { SITE } from "@/lib/site";
 import { useStore } from "./StoreProvider";
+import { DeveloperLink } from "./developer/DeveloperLink";
 import { Sheet } from "./Sheet";
 import { useCatalog } from "./CatalogProvider";
 import { ProductPhoto } from "./ProductPhoto";
@@ -36,12 +37,13 @@ function Countdown() {
 export function AnnouncementBar() {
   return (
     <div className="bg-ink text-ivory text-[0.72rem] tracking-[0.14em] uppercase">
-      <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center">
+      <div className="relative mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center">
         <Link href="/collections/sale" className="hover:underline">
           Festive Sale — up to 50% off <Countdown />
         </Link>
         <span className="hidden sm:inline opacity-60">|</span>
         <span className="hidden sm:inline">Free delivery over Rs. 4,999 · Cash on delivery nationwide</span>
+        <DeveloperLink className="absolute end-4 top-1/2 hidden -translate-y-1/2 normal-case tracking-normal lg:flex" />
       </div>
     </div>
   );

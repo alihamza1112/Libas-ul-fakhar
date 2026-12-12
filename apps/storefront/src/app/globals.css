@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Screen-height variants: the /developer page fits its content to one screen. */
+@custom-variant devpage-tall {
+  @media (min-height: 860px) {
+    @slot;
+  }
+}
+@custom-variant devpage-short {
+  @media (max-height: 720px) {
+    @slot;
+  }
+}
+
 /* Design tokens derived from the Libas-ul-Fakhar logo (BRD 3.2).
    Ivory/sand/clay sampled from the painterly logo background. */
 @theme {
@@ -635,5 +647,188 @@ html[data-scroll-behavior="smooth"] { scroll-behavior: smooth; }
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ─── /developer: credit page for the website's developer, Mustajab Solutions ───
+   Uses Mustajab Solutions' own slate and sky colours, not the store palette. */
+
+/* Staggered entrance for the hero content. */
+.devpage-enter {
+  animation: devpage-rise 700ms var(--ease-out-soft) both;
+}
+.devpage-d1 { animation-delay: 80ms; }
+.devpage-d3 { animation-delay: 240ms; }
+.devpage-d4 { animation-delay: 320ms; }
+@keyframes devpage-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+.devpage-grid {
+  background-image:
+    linear-gradient(rgb(86 93 108 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(86 93 108 / 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  animation: devpage-grid 18s linear infinite;
+}
+@keyframes devpage-grid {
+  to {
+    background-position: 44px 44px;
+  }
+}
+/* Cursor-reactive layers (components/developer/DevpageBackdrop.tsx sets --mx/--my, --px/--py and --spot). */
+.devpage-parallax {
+  transform: translate3d(calc(var(--px, 0) * var(--depth, 0px)), calc(var(--py, 0) * var(--depth, 0px)), 0);
+  will-change: transform;
+}
+.devpage-grid--spot {
+  background-image:
+    linear-gradient(rgb(111 127 148 / 0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(111 127 148 / 0.55) 1px, transparent 1px);
+  mask-image: radial-gradient(circle 200px at var(--mx, 50%) var(--my, 50%), black, transparent 75%);
+  opacity: var(--spot, 0);
+}
+.devpage-spotlight {
+  background: radial-gradient(circle 320px at var(--mx, 50%) var(--my, 50%), rgb(138 160 184 / 0.2), transparent 70%);
+  opacity: var(--spot, 0);
+}
+.devpage-glow {
+  background: radial-gradient(circle, rgb(138 160 184 / 0.35), transparent 65%);
+  animation: devpage-breathe 7s ease-in-out infinite;
+}
+/* Animates `scale` only: the element is centred with Tailwind's separate `translate` property. */
+@keyframes devpage-breathe {
+  50% {
+    opacity: 0.55;
+    scale: 1.08;
+  }
+}
+
+/* Drifting code glyphs in the hero. */
+.devpage-glyph {
+  position: absolute;
+  opacity: 0.35;
+  animation: devpage-drift 9s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes devpage-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(10px, -16px, 0) rotate(6deg);
+  }
+  66% {
+    transform: translate3d(-8px, 10px, 0) rotate(-4deg);
+  }
+}
+
+/* Emblem: turning ring, soft pulse, and the light slice of the "m" dropping into place. */
+.devpage-ring {
+  background: conic-gradient(from 0deg, #8aa0b8, #565d6c 35%, #6f7f94 60%, #8aa0b8);
+  animation: devpage-spin 9s linear infinite;
+}
+@keyframes devpage-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.devpage-pulse {
+  box-shadow: 0 0 0 0 rgb(138 160 184 / 0.45);
+  animation: devpage-pulse 2.8s ease-out infinite;
+}
+@keyframes devpage-pulse {
+  70%,
+  100% {
+    box-shadow: 0 0 0 22px rgb(138 160 184 / 0);
+  }
+}
+.devpage-mark .ms-slice {
+  animation: devpage-slice 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+}
+@keyframes devpage-slice {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* "</>" with a blinking caret after it. */
+.devpage-caret::after {
+  content: "_";
+  margin-left: 2px;
+  animation: devpage-blink 1.1s steps(1) infinite;
+}
+@keyframes devpage-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Logo wipes in from the left. */
+.devpage-logo {
+  animation: devpage-wipe 1.2s var(--ease-out-soft) 0.35s both;
+}
+@keyframes devpage-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+/* Gradient shimmer across a highlighted word. */
+.devpage-shimmer {
+  background: linear-gradient(90deg, #565d6c, #8aa0b8, #565d6c, #8aa0b8);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: devpage-shimmer 5s linear infinite;
+}
+@keyframes devpage-shimmer {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+/* Endless strip of what we build. */
+.devpage-marquee {
+  animation: devpage-marquee 38s linear infinite;
+}
+.devpage-marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes devpage-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devpage-enter,
+  .devpage-grid,
+  .devpage-glow,
+  .devpage-glyph,
+  .devpage-ring,
+  .devpage-pulse,
+  .devpage-mark .ms-slice,
+  .devpage-caret::after,
+  .devpage-logo,
+  .devpage-shimmer,
+  .devpage-marquee {
+    animation: none !important;
   }
 }
