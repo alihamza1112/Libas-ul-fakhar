@@ -7,6 +7,7 @@ import { DEPARTMENTS } from "@/lib/catalog";
 import { SITE, whatsappLink } from "@/lib/site";
 import { WhatsAppIcon } from "./Icons";
 import { useStore } from "./StoreProvider";
+import { DeveloperCredit } from "./developer/DeveloperLink";
 
 export function Newsletter({ dark = false }: { dark?: boolean }) {
   const [contact, setContact] = useState("");
@@ -95,7 +96,10 @@ export function Footer() {
       </div>
       <div className="border-t border-ivory/15">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-xs text-ivory/60 md:flex-row md:items-center md:justify-between">
-          <p>© 2026 {SITE.name}. All rights reserved.</p>
+          <div className="flex flex-col gap-1.5">
+            <p>© 2026 {SITE.name}. All rights reserved.</p>
+            <p><DeveloperCredit /></p>
+          </div>
           <ul className="flex flex-wrap gap-2" aria-label="Payment methods">
             {PAY.map((p) => <li key={p} className="rounded-sm border border-ivory/25 px-2 py-1">{p}</li>)}
           </ul>
