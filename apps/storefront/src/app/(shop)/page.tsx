@@ -1,24 +1,18 @@
 import Link from "next/link";
-import { CLOTHING_DEPARTMENTS, GIFTS, isNew } from "@/lib/catalog";
-import { getCatalog } from "@/lib/server/catalog";
+import { GIFTS, isNew } from "@/lib/catalog";
+import { getCatalog, getDepartments } from "@/lib/server/catalog";
 import { formatPKR } from "@/lib/pricing";
+import { DepartmentImage } from "@/components/DepartmentImage";
 import { ProductArt } from "@/components/ProductArt";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { DepartmentTabs, PersonalRows, ProductRail, SectionHead } from "@/components/ProductRows";
 import { CashIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
 import { whatsappLink } from "@/lib/site";
 
-const TILE_ART = {
-  men: { garment: "kurta", hex: "#F3EBDD" },
-  women: { garment: "kameez", hex: "#C99A92" },
-  boys: { garment: "kurta", hex: "#9DB8CF" },
-  girls: { garment: "frock", hex: "#B7A3C4" },
-} as const;
-
 const LOOK = ["noor-embroidered-cotton-kurta-men", "nawab-textured-waistcoat-men", "kashmiri-wool-shawl-men"];
 
 export default async function Home() {
-  const products = await getCatalog();
+  const [products, departments] = await Promise.all([getCatalog(), getDepartments()]);
   const newArrivals = products.filter(isNew).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
   const bestSellers = [...products].sort((a, b) => a.salesRank - b.salesRank).slice(0, 8);
   const look = LOOK.map((s) => products.find((p) => p.slug === s)).filter((p) => p !== undefined);
@@ -73,11 +67,10 @@ export default async function Home() {
       {/* Department tiles (FR-HOME-02) */}
       <section className="reveal mx-auto max-w-7xl px-4 py-14">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
-          {CLOTHING_DEPARTMENTS.map((d) => {
-            const art = TILE_ART[d.slug as keyof typeof TILE_ART];
+          {departments.filter((d) => d.slug !== GIFTS).map((d) => {
             return (
               <Link key={d.slug} href={`/collections/${d.slug}`} className="group relative block overflow-hidden">
-                <ProductArt garment={art.garment} hex={art.hex} className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.03]" title={`${d.label} collection`} />
+                <DepartmentImage department={d} sizes="(min-width: 768px) 25vw, 50vw" className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/60 to-transparent p-4 text-ivory">
                   <p className="font-display text-3xl">{d.label}</p>
                   <p className="text-[0.7rem] uppercase tracking-[0.18em]">Shop now →</p>

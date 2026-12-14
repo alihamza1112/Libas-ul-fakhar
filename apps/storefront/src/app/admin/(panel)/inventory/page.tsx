@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { categoryLabel } from "@/lib/catalog";
 import { formatPKR } from "@/lib/pricing";
-import { adminListProducts } from "@/lib/server/store";
+import { adminDepartments, adminListProducts } from "@/lib/server/store";
 import { adjustStock } from "../../actions";
 import { Card, Empty, PageHeader } from "../ui";
 
@@ -9,6 +9,7 @@ export default async function Inventory({ searchParams }: PageProps<"/admin/inve
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.toLowerCase() : "";
   const low = sp.low === "1";
+  const departments = await adminDepartments();
   const products = (await adminListProducts())
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.variants.some((v) => v.sku.toLowerCase().includes(q)))
     .map((p) => ({ p, variants: low ? p.variants.filter((v) => v.stock <= 2) : p.variants }))
@@ -33,7 +34,7 @@ export default async function Inventory({ searchParams }: PageProps<"/admin/inve
         <Card
           key={p.id}
           title={p.name}
-          action={<span className="text-[12px] capitalize text-muted">{p.department} · {categoryLabel(p)} · {formatPKR(p.price)}{p.compareAt ? <s className="ms-1">{formatPKR(p.compareAt)}</s> : null}</span>}
+          action={<span className="text-[12px] capitalize text-muted">{p.department} · {categoryLabel(p, departments)} · {formatPKR(p.price)}{p.compareAt ? <s className="ms-1">{formatPKR(p.compareAt)}</s> : null}</span>}
         >
           <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
             {variants.map((v) => {

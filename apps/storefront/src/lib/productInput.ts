@@ -1,4 +1,4 @@
-import { DEPARTMENTS, GARMENTS, GIFTS, slugify } from "./catalog.ts";
+import { DEPARTMENTS, GARMENTS, GIFTS, slugify, type Department } from "./catalog.ts";
 import { bundleSku, discountedBundlePrice, GIFT_BOX_COLOUR, GIFT_BOX_SIZE, validateBundle, type BundleInput } from "./bundles.ts";
 import { pktLocalToIso } from "./productPricing.ts";
 import { normaliseImages } from "./productImages.ts";
@@ -88,12 +88,12 @@ export function nextProductId(existing: { id: string }[]): string {
  * regular price; the store re-derives them at read time).
  * `others` = every other product in the store, for slug/SKU uniqueness.
  */
-export function validateProduct(input: ProductInput, others: Product[], current: Product | undefined, nowIso: string, newId: string): ValidationResult {
+export function validateProduct(input: ProductInput, others: Product[], current: Product | undefined, nowIso: string, newId: string, departments: Department[] = DEPARTMENTS): ValidationResult {
   const e: FieldErrors = {};
   const name = (input.name ?? "").trim();
   if (name.length < 3 || name.length > 120) e.name = "Name must be 3–120 characters.";
 
-  const dept = DEPARTMENTS.find((d) => d.slug === input.department);
+  const dept = departments.find((d) => d.slug === input.department);
   if (!dept) e.department = "Choose a department.";
   const cat = dept?.categories.find((c) => c.slug === input.category);
   if (dept && !cat) e.category = `Choose a ${dept.label} category.`;

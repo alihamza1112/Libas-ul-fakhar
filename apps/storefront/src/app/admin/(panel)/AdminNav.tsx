@@ -17,6 +17,7 @@ function I({ d }: { d: React.ReactNode }) {
   );
 }
 const icons = {
+  categories: <I d={<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></>} />,
   dashboard: <I d={<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>} />,
   orders: <I d={<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></>} />,
   products: <I d={<><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.5" cy="7.5" r="1.5" /></>} />,
@@ -34,6 +35,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: "Catalogue",
     items: [
       { href: "/admin/products", label: "Products", icon: icons.products, match: (p) => p.startsWith("/admin/products") && !p.startsWith("/admin/products/import") },
+      { href: "/admin/categories", label: "Categories", icon: icons.categories, match: (p) => p.startsWith("/admin/categories") },
       { href: "/admin/inventory", label: "Inventory", icon: icons.inventory, match: (p) => p.startsWith("/admin/inventory") },
       { href: "/admin/products/import", label: "Import CSV", icon: icons.import, match: (p) => p.startsWith("/admin/products/import") },
     ],

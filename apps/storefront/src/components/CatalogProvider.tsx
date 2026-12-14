@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
+import { DEPARTMENTS, GIFTS, type Department } from "@/lib/catalog";
 import type { Product } from "@/lib/types";
 
 // The live catalogue (as served by the cached server read) for client components:
@@ -10,15 +11,19 @@ import type { Product } from "@/lib/types";
 interface CatalogState {
   products: Product[];
   byId: (id: string) => Product | undefined;
+  /** Departments with their categories, including ones the admin added. */
+  departments: Department[];
+  /** The same without Tohfa-e-Khaas. */
+  clothing: Department[];
 }
 
 const Ctx = createContext<CatalogState | null>(null);
 
-export function CatalogProvider({ products, children }: { products: Product[]; children: React.ReactNode }) {
+export function CatalogProvider({ products, departments = DEPARTMENTS, children }: { products: Product[]; departments?: Department[]; children: React.ReactNode }) {
   const value = useMemo(() => {
     const map = new Map(products.map((p) => [p.id, p]));
-    return { products, byId: (id: string) => map.get(id) };
-  }, [products]);
+    return { products, byId: (id: string) => map.get(id), departments, clothing: departments.filter((d) => d.slug !== GIFTS) };
+  }, [products, departments]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

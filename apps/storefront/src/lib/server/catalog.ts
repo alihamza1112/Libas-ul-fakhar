@@ -2,8 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { materialize } from "../productPricing";
 import { resolveBundles } from "../bundles";
+import type { Department } from "../catalog";
 import type { Product } from "../types";
-import { readProducts } from "./store";
+import { readDepartments, readProducts } from "./store";
 
 export const CATALOG_TAG = "catalog";
 
@@ -19,6 +20,14 @@ export async function getCatalog(): Promise<Product[]> {
   cacheLife("minutes");
   const now = Date.now();
   return resolveBundles((await readProducts()).filter((p) => p.status === "active").map((p) => materialize(p, now)));
+}
+
+/** Departments and their categories (built-in plus the admin's), cached with the catalogue. */
+export async function getDepartments(): Promise<Department[]> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  return readDepartments();
 }
 
 export async function getCatalogProduct(slug: string): Promise<Product | undefined> {

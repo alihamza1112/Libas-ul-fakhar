@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getDepartment, isNew } from "@/lib/catalog";
+import { getDepartment, isNew, type Department } from "@/lib/catalog";
 import { applyFilters, facets, PAGE_SIZE, parseFilters } from "@/lib/filters";
-import { getCatalog } from "@/lib/server/catalog";
+import { getCatalog, getDepartments } from "@/lib/server/catalog";
 import type { Product } from "@/lib/types";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { CategoryImage } from "@/components/CategoryImage";
 import { Listing } from "@/components/Listing";
 
 const SPECIAL: Record<string, { title: string; intro: string; filter: (p: Product) => boolean }> = {
@@ -15,8 +16,8 @@ const SPECIAL: Record<string, { title: string; intro: string; filter: (p: Produc
   all: { title: "All Products", intro: "Every piece in the Libas-ul-Fakhar collection.", filter: () => true },
 };
 
-function resolve(slug: string) {
-  const dept = getDepartment(slug);
+function resolve(slug: string, departments: Department[]) {
+  const dept = getDepartment(slug, departments);
   if (dept) return { title: dept.label, intro: dept.tagline, filter: (p: Product) => p.department === dept.slug, dept };
   const s = SPECIAL[slug];
   return s ? { ...s, dept: undefined } : undefined;
@@ -25,7 +26,7 @@ function resolve(slug: string) {
 export async function generateMetadata({ params, searchParams }: PageProps<"/collections/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const sp = await searchParams;
-  const c = resolve(slug);
+  const c = resolve(slug, await getDepartments());
   if (!c) return {};
   const cat = c.dept?.categories.find((x) => x.slug === sp.category);
   const title = cat ? `${c.title}'s ${cat.label}` : c.title;
@@ -35,7 +36,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/col
 
 export default async function CollectionPage({ params, searchParams }: PageProps<"/collections/[slug]">) {
   const { slug } = await params;
-  const c = resolve(slug);
+  const c = resolve(slug, await getDepartments());
   if (!c) notFound();
   const sp = await searchParams;
   const state = parseFilters(sp);
@@ -55,12 +56,16 @@ export default async function CollectionPage({ params, searchParams }: PageProps
         <h1 className="text-4xl md:text-5xl">{cat ? `${c.title}'s ${cat.label}` : c.title}</h1>
         <p className="mt-2 text-sm text-muted">{c.intro}</p>
         {c.dept && (
-          <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-1 md:justify-center">
-            {c.dept.categories.map((x) => (
-              <Link key={x.slug} href={`/collections/${slug}?category=${x.slug}`} className={`shrink-0 rounded-full border px-4 py-1.5 text-xs uppercase tracking-[0.12em] ${state.category.includes(x.slug) ? "border-ink bg-ink text-ivory" : "border-line bg-white hover:border-ink"}`}>
-                {x.label}
-              </Link>
-            ))}
+          <div className="no-scrollbar mt-6 flex gap-3 overflow-x-auto pb-1 md:justify-center">
+            {c.dept.categories.map((x) => {
+              const on = state.category.includes(x.slug);
+              return (
+                <Link key={x.slug} href={`/collections/${slug}?category=${x.slug}`} aria-current={on ? "page" : undefined} className="group w-20 shrink-0 md:w-24">
+                  <CategoryImage category={x} sizes="96px" className={`aspect-[4/5] w-full rounded-md ring-offset-2 ring-offset-ivory transition ${on ? "ring-2 ring-ink" : "group-hover:ring-1 group-hover:ring-line"}`} />
+                  <span className={`mt-1.5 block text-center text-[0.68rem] uppercase leading-tight tracking-[0.1em] ${on ? "font-medium text-ink" : "text-ink-soft group-hover:text-ink"}`}>{x.label}</span>
+                </Link>
+              );
+            })}
           </div>
         )}
       </header>

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { categoryLabel, DEPARTMENTS, totalStock } from "@/lib/catalog";
+import { categoryLabel, totalStock } from "@/lib/catalog";
 import { formatPKR } from "@/lib/pricing";
 import { formatPkt, saleState, type SaleState } from "@/lib/productPricing";
-import { adminListProducts, requestTime } from "@/lib/server/store";
+import { adminDepartments, adminListProducts, requestTime } from "@/lib/server/store";
 import type { ProductStatus } from "@/lib/types";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { Badge, Card, Empty, PageHeader, PRODUCT_TONE } from "../ui";
@@ -17,7 +17,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   const dept = str("dept");
   const status = str("status");
   const saleFilter = str("sale");
-  const all = await adminListProducts();
+  const [all, departments] = await Promise.all([adminListProducts(), adminDepartments()]);
   const now = await requestTime();
   const products = all
     .filter((p) => (!q || p.name.toLowerCase().includes(q) || p.slug.includes(q) || p.variants.some((v) => v.sku.toLowerCase().includes(q))))
@@ -44,14 +44,14 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         }
       />
 
-      <BulkSale />
+      <BulkSale departments={departments} />
 
       <Card flush>
         <form className="flex flex-wrap items-center gap-2 border-b border-[var(--admin-line)] px-5 py-4">
           <input name="q" defaultValue={q} placeholder="Search name, handle or SKU" className="field w-full sm:w-64" aria-label="Search products" />
           <select name="dept" defaultValue={dept} className="field w-auto" aria-label="Department">
             <option value="">All departments</option>
-            {DEPARTMENTS.map((d) => <option key={d.slug} value={d.slug}>{d.label}</option>)}
+            {departments.map((d) => <option key={d.slug} value={d.slug}>{d.label}</option>)}
           </select>
           <select name="status" defaultValue={status} className="field w-auto" aria-label="Status">
             <option value="">Active & draft</option>
@@ -99,7 +99,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                           </span>
                         </div>
                       </td>
-                      <td className="capitalize">{p.department}<span className="block text-[12px] normal-case text-muted">{categoryLabel(p)}</span></td>
+                      <td className="capitalize">{p.department}<span className="block text-[12px] normal-case text-muted">{categoryLabel(p, departments)}</span></td>
                       <td><Badge tone={PRODUCT_TONE[p.status]}>{p.status[0].toUpperCase() + p.status.slice(1)}</Badge></td>
                       <td className="whitespace-nowrap text-end tabular-nums">
                         {st === "live" ? <><span className="font-medium text-sale">{formatPKR(p.price)}</span> <s className="ms-1 text-[12px] text-muted">{formatPKR(p.basePrice)}</s></> : formatPKR(p.basePrice)}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { COLOUR_SWATCHES, DEPARTMENTS, GARMENTS, GIFTS, SIZE_PRESETS, slugify } from "@/lib/catalog";
+import { COLOUR_SWATCHES, DEPARTMENTS, GARMENTS, GIFTS, SIZE_PRESETS, slugify, type Department } from "@/lib/catalog";
 import { discountedBundlePrice } from "@/lib/bundles";
 import { formatPKR } from "@/lib/pricing";
 import { formatPkt, isoToPktLocal, pktLocalToIso, saleState, salePriceForPercent } from "@/lib/productPricing";
@@ -30,7 +30,7 @@ const SALE_BADGE: Record<string, string> = {
   ended: "bg-stone-200 text-muted",
 };
 
-export function ProductEditor({ initial, productId, previewNow, boxChoices = [] }: { initial: ProductInput; productId?: string; previewNow: number; boxChoices?: BoxChoice[] }) {
+export function ProductEditor({ initial, productId, previewNow, boxChoices = [], departments = DEPARTMENTS }: { initial: ProductInput; productId?: string; previewNow: number; boxChoices?: BoxChoice[]; departments?: Department[] }) {
   const router = useRouter();
   const [saving, startSaving] = useTransition();
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -83,13 +83,13 @@ export function ProductEditor({ initial, productId, previewNow, boxChoices = [] 
   const [boxPercent, setBoxPercent] = useState(initial.bundle?.percent != null ? String(initial.bundle.percent) : "10");
   const [fillAll, setFillAll] = useState("");
 
-  const dept = DEPARTMENTS.find((d) => d.slug === f.department);
+  const dept = departments.find((d) => d.slug === f.department);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.value;
     setF((prev) => {
       const next = { ...prev, [k]: value };
       if (k === "department") {
-        next.category = DEPARTMENTS.find((d) => d.slug === value)?.categories[0]?.slug ?? "";
+        next.category = departments.find((d) => d.slug === value)?.categories[0]?.slug ?? "";
         if (value === GIFTS) next.garment = "giftbox";
         else if (prev.garment === "giftbox") next.garment = "kurta";
       }
@@ -179,7 +179,7 @@ export function ProductEditor({ initial, productId, previewNow, boxChoices = [] 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Department *" htmlFor="p-dept">
               <select id="p-dept" className="field" value={f.department} onChange={set("department")}>
-                {DEPARTMENTS.map((d) => <option key={d.slug} value={d.slug}>{d.label}</option>)}
+                {departments.map((d) => <option key={d.slug} value={d.slug}>{d.label}</option>)}
               </select>
               <Err msg={errors.department} />
             </Field>
@@ -188,6 +188,11 @@ export function ProductEditor({ initial, productId, previewNow, boxChoices = [] 
                 {dept?.categories.map((c) => <option key={c.slug} value={c.slug}>{c.label} ({c.group})</option>)}
               </select>
               <Err msg={errors.category} />
+              {f.department !== GIFTS && (
+                <a href="/admin/categories" target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[12px] text-muted underline-offset-2 hover:text-ink hover:underline">
+                  Need a new category? Add it here ↗
+                </a>
+              )}
             </Field>
             <Field label="Status" htmlFor="p-status" hint="Only active products appear on the store.">
               <select id="p-status" className="field" value={f.status} onChange={set("status")}>

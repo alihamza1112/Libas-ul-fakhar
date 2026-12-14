@@ -1,4 +1,4 @@
-import { adminListProducts, requestTime } from "@/lib/server/store";
+import { adminDepartments, adminListProducts, requestTime } from "@/lib/server/store";
 import { boxChoicesFrom } from "../boxChoices";
 import type { ProductInput } from "@/lib/productInput";
 import { ProductEditor } from "../ProductEditor";
@@ -47,7 +47,7 @@ export default async function NewProductPage({ searchParams }: PageProps<"/admin
         title={gift ? "Add Tohfa-e-Khaas gift box" : "Add product"}
         description="New products start as drafts so you can check them before they go live."
       />
-      <ProductEditor initial={gift ? BLANK_BOX : BLANK} previewNow={await requestTime()} boxChoices={choices} />
+      <ProductEditor initial={gift ? BLANK_BOX : BLANK} previewNow={await requestTime()} boxChoices={choices} departments={await adminDepartments()} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { toInput } from "@/lib/productInput";
-import { adminListProducts, listAudit, requestTime } from "@/lib/server/store";
+import { adminDepartments, adminListProducts, listAudit, requestTime } from "@/lib/server/store";
 import { boxChoicesFrom } from "../boxChoices";
 import { fmtDate } from "@/components/OrderView";
 import { ProductEditor } from "../ProductEditor";
@@ -32,7 +32,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
       {sp.saved && <p className="alert alert-success" role="status">Saved. The store shows the change immediately.</p>}
       {sp.created && <p className="alert alert-success" role="status">Product created{product.status !== "active" ? " as a draft. Set status to Active when it's ready to sell." : "."}</p>}
 
-      <ProductEditor key={product.updatedAt ?? product.id} initial={toInput(product)} productId={product.id} previewNow={await requestTime()} boxChoices={product.bundle ? boxChoicesFrom(all.filter((p) => p.id !== product.id)) : boxChoicesFrom(all)} />
+      <ProductEditor key={product.updatedAt ?? product.id} initial={toInput(product)} productId={product.id} previewNow={await requestTime()} boxChoices={product.bundle ? boxChoicesFrom(all.filter((p) => p.id !== product.id)) : boxChoicesFrom(all)} departments={await adminDepartments()} />
 
       <Card title="History">
         {history.length ? (

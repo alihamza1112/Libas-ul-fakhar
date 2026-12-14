@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { DEPARTMENTS, GIFTS } from "@/lib/catalog";
+import { GIFTS } from "@/lib/catalog";
 import { formatPKR } from "@/lib/pricing";
 import { POPULAR_SEARCHES, searchProducts } from "@/lib/search";
 import { SITE } from "@/lib/site";
@@ -138,6 +138,7 @@ function RouteWatcher({ onChange }: { onChange: () => void }) {
 
 export function Header() {
   const { count, wishlist, setDrawerOpen, ready, account } = useStore();
+  const { departments } = useCatalog();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [mega, setMegaState] = useState<string | null>(null);
@@ -189,7 +190,7 @@ export function Header() {
 
         <nav className="hidden border-t border-line lg:block" aria-label="Departments">
           <ul className="mx-auto flex max-w-7xl justify-center gap-10 px-4">
-            {DEPARTMENTS.map((d) => (
+            {departments.map((d) => (
               <li key={d.slug} onMouseEnter={() => setMega(d.slug)} onFocus={() => setMega(d.slug)}>
                 <Link href={`/collections/${d.slug}`} className="nav-link block py-3 text-[0.8rem] uppercase tracking-[0.18em] hover:text-gold" aria-expanded={mega === d.slug}>
                   {d.label}
@@ -215,7 +216,7 @@ export function Header() {
           <button onClick={() => setMenu(false)} aria-label="Close menu" className="p-2 transition-transform duration-300 hover:rotate-90"><CloseIcon /></button>
         </div>
         <ul className="flex-1 overflow-y-auto px-4">
-          {DEPARTMENTS.map((d, i) => {
+          {departments.map((d, i) => {
             const expanded = mobileDept === d.slug;
             return (
               <li key={d.slug} className="sheet-item border-b border-line" style={{ "--i": i } as React.CSSProperties}>
@@ -242,10 +243,10 @@ export function Header() {
               </li>
             );
           })}
-          <li className="sheet-item border-b border-line" style={{ "--i": DEPARTMENTS.length } as React.CSSProperties}><Link href="/collections/new-arrivals" className="block py-4 text-sm uppercase tracking-[0.16em]">New In</Link></li>
-          <li className="sheet-item border-b border-line" style={{ "--i": DEPARTMENTS.length + 1 } as React.CSSProperties}><Link href="/collections/sale" className="block py-4 text-sm uppercase tracking-[0.16em] text-sale">Sale</Link></li>
+          <li className="sheet-item border-b border-line" style={{ "--i": departments.length } as React.CSSProperties}><Link href="/collections/new-arrivals" className="block py-4 text-sm uppercase tracking-[0.16em]">New In</Link></li>
+          <li className="sheet-item border-b border-line" style={{ "--i": departments.length + 1 } as React.CSSProperties}><Link href="/collections/sale" className="block py-4 text-sm uppercase tracking-[0.16em] text-sale">Sale</Link></li>
         </ul>
-        <div className="sheet-item space-y-1 border-t border-line p-4 text-sm" style={{ "--i": DEPARTMENTS.length + 2 } as React.CSSProperties}>
+        <div className="sheet-item space-y-1 border-t border-line p-4 text-sm" style={{ "--i": departments.length + 2 } as React.CSSProperties}>
           <Link href="/account" className="block py-2">{account ? "My account" : "Sign in / create account"}</Link>
           <Link href="/track" className="block py-2">Track your order</Link>
           <Link href="/pages/contact" className="block py-2">Help & contact</Link>
@@ -266,9 +267,9 @@ function Badge({ n }: { n: number }) {
 }
 
 function MegaMenu({ dept, open }: { dept: string; open: boolean }) {
-  const d = DEPARTMENTS.find((x) => x.slug === dept)!;
+  const { products, departments } = useCatalog();
+  const d = departments.find((x) => x.slug === dept)!;
   const groups = ["Eastern", "Western", "Accessories"] as const;
-  const { products } = useCatalog();
   if (dept === GIFTS) return <GiftMenu open={open} />;
   const featured = products.filter((p) => p.department === dept).sort((a, b) => a.salesRank - b.salesRank)[0];
   return (

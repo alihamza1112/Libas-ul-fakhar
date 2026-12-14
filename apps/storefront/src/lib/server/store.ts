@@ -8,12 +8,14 @@ import { validateAddress } from "../auth";
 import { materialize, salePriceForPercent } from "../productPricing";
 import { nextProductId, validateProduct, type FieldErrors, type ProductInput } from "../productInput";
 import { planImport, type ImportPlan } from "../productCsv";
-import { imagesFor, removedImageIds } from "../productImages";
+import { IMAGE_ID, imageUrl, imagesFor, removedImageIds } from "../productImages";
 import { bundleTakes, resolveBundles } from "../bundles";
+import { DEPARTMENTS, GIFTS, withCustomCategories, type CustomCategory, type Department } from "../catalog";
+import { validateCategory, type CategoryErrors, type CategoryInput } from "../categoryInput";
 import { deleteMedia, deleteOrphans, mediaExists } from "./media";
 import { cachedPool, isUniqueViolation, live, tx } from "./db";
-import { insertOrder, selectAudit, selectOrders, selectProducts, writeAudit, writeProduct } from "./rows";
-import type { Address, AuditEntry, CartLine, DepartmentSlug, Order, OrderStatus, PaymentMethod, Product } from "../types";
+import { insertOrder, selectAudit, selectOrders, selectProducts, writeAudit, writeProduct, type Db } from "./rows";
+import type { Address, AuditEntry, CartLine, DepartmentSlug, Order, OrderStatus, PaymentMethod, Product, ProductImage } from "../types";
 
 // Catalogue, inventory, orders and notifications, stored in PostgreSQL.
 
@@ -67,8 +69,129 @@ export async function skuExists(sku: string): Promise<boolean> {
 }
 
 async function photoIdsInUse(): Promise<Set<string>> {
-  const { rows } = await cachedPool().query<{ id: string }>("SELECT jsonb_array_elements(images) ->> 'id' AS id FROM products");
+  const { rows } = await cachedPool().query<{ id: string }>(
+    "SELECT jsonb_array_elements(images) ->> 'id' AS id FROM products UNION SELECT image ->> 'id' FROM categories WHERE image IS NOT NULL UNION SELECT image ->> 'id' FROM department_images",
+  );
   return new Set(rows.map((r) => r.id));
+}
+
+// ---------------------------------------------------------------- categories
+
+async function selectCategories(db: Db): Promise<CustomCategory[]> {
+  const { rows } = await db.query<{ department: CustomCategory["department"]; slug: string; label: string; grp: CustomCategory["group"]; image: CustomCategory["image"] | null }>(
+    "SELECT department, slug, label, grp, image FROM categories ORDER BY created_at, slug",
+  );
+  return rows.map((r) => ({ department: r.department, slug: r.slug, label: r.label, group: r.grp, ...(r.image ? { image: r.image } : {}) }));
+}
+
+async function selectDepartmentImages(db: Db): Promise<Record<string, ProductImage>> {
+  const { rows } = await db.query<{ department: string; image: ProductImage }>("SELECT department, image FROM department_images");
+  return Object.fromEntries(rows.map((r) => [r.department, r.image]));
+}
+
+/** Departments with the admin's categories and tile photos, for the cached storefront read. */
+export async function readDepartments(): Promise<Department[]> {
+  const db = cachedPool();
+  return withCustomCategories(await selectCategories(db), await selectDepartmentImages(db));
+}
+
+/** Live view for the back office. */
+export async function adminDepartments(): Promise<Department[]> {
+  const db = await live();
+  return withCustomCategories(await selectCategories(db), await selectDepartmentImages(db));
+}
+
+/** Sets (or, with null, removes) the photo on a department's home page tile. */
+export async function setDepartmentImage(department: string, image: ProductImage | null, by: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (department === GIFTS || !DEPARTMENTS.some((d) => d.slug === department)) return { ok: false, error: "Choose a department." };
+  if (image && (!IMAGE_ID.test(image.id) || !(image.width > 0) || !(image.height > 0))) return { ok: false, error: "This photo is not valid. Please upload it again." };
+  const res = await tx(async (c) => {
+    const { rows } = await c.query<{ image: ProductImage }>("SELECT image FROM department_images WHERE department = $1", [department]);
+    const before = rows[0]?.image;
+    if (image && image.id !== before?.id && !(await mediaExists(image.id))) return { ok: false as const, error: "The photo is missing on the server. Please upload it again." };
+    if (image) {
+      const clean = { id: image.id, url: imageUrl(image.id), width: image.width, height: image.height };
+      await c.query(
+        `INSERT INTO department_images (department, image) VALUES ($1, $2)
+         ON CONFLICT (department) DO UPDATE SET image = EXCLUDED.image, updated_at = now()`,
+        [department, JSON.stringify(clean)],
+      );
+    } else {
+      await c.query("DELETE FROM department_images WHERE department = $1", [department]);
+    }
+    await writeAudit(c, by, "department.image", department, image ? "photo set" : "default image");
+    return { ok: true as const, replaced: before && before.id !== image?.id ? before.id : undefined };
+  }, CATALOG_LOCK);
+  if (!res.ok) return res;
+  if (res.replaced) await dropPhotoIfUnused(res.replaced);
+  return { ok: true };
+}
+
+/** How many products (any status) are filed under each department/category. */
+export async function categoryProductCounts(): Promise<Map<string, number>> {
+  const { rows } = await (await live()).query<{ department: string; category: string; n: number }>(
+    "SELECT department, category, count(*)::int AS n FROM products GROUP BY department, category",
+  );
+  return new Map(rows.map((r) => [`${r.department}/${r.category}`, r.n]));
+}
+
+export type CategorySaveResult = { ok: true; category: CustomCategory } | { ok: false; errors: CategoryErrors };
+
+/** Adds a category, or renames / re-photographs one the admin added earlier. Built-in categories are never changed. */
+export async function saveCategory(input: CategoryInput, by: string): Promise<CategorySaveResult> {
+  let replaced: string | undefined;
+  let res: CategorySaveResult;
+  try {
+    res = await tx(async (c) => {
+      const custom = await selectCategories(c);
+      const v = validateCategory(input, withCustomCategories(custom));
+      if (!v.ok) return v;
+      const cat = v.category;
+      const before = custom.find((x) => x.department === cat.department && x.slug === cat.slug);
+      if (cat.image && cat.image.id !== before?.image?.id && !(await mediaExists(cat.image.id))) {
+        return { ok: false as const, errors: { image: "The photo is missing on the server. Please upload it again." } };
+      }
+      await c.query(
+        `INSERT INTO categories (department, slug, label, grp, image) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (department, slug) DO UPDATE SET label = EXCLUDED.label, grp = EXCLUDED.grp, image = EXCLUDED.image`,
+        [cat.department, cat.slug, cat.label, cat.group, cat.image ? JSON.stringify(cat.image) : null],
+      );
+      if (before) {
+        // Products keep their stored group in step with their category (mega menu, tabs)
+        if (before.group !== cat.group) await c.query("UPDATE products SET product_group = $3 WHERE department = $1 AND category = $2", [cat.department, cat.slug, cat.group]);
+        await writeAudit(c, by, "category.update", `${cat.department}/${cat.slug}`, `${before.label} → ${cat.label} · ${cat.group} · ${cat.image ? "photo" : "default image"}`);
+      } else {
+        await writeAudit(c, by, "category.create", `${cat.department}/${cat.slug}`, `${cat.label} · ${cat.group} · ${cat.image ? "photo" : "default image"}`);
+      }
+      if (before?.image && before.image.id !== cat.image?.id) replaced = before.image.id;
+      return { ok: true as const, category: cat };
+    }, CATALOG_LOCK);
+  } catch (e) {
+    if (isUniqueViolation(e, "categories_pkey")) return { ok: false, errors: { label: "A category with this name was just added. Refresh the page." } };
+    throw e;
+  }
+  if (res.ok && replaced) await dropPhotoIfUnused(replaced);
+  return res;
+}
+
+/** Removes an admin-added category, only while no product uses it. */
+export async function deleteCategory(department: string, slug: string, by: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await tx(async (c) => {
+    const { rows } = await c.query<{ image: CustomCategory["image"] | null }>("SELECT image FROM categories WHERE department = $1 AND slug = $2", [department, slug]);
+    if (!rows.length) return { ok: false as const, error: "This category no longer exists." };
+    const { rows: used } = await c.query<{ n: number }>("SELECT count(*)::int AS n FROM products WHERE department = $1 AND category = $2", [department, slug]);
+    if (used[0].n > 0) return { ok: false as const, error: `${used[0].n} product(s) still use this category. Move them to another category first.` };
+    await c.query("DELETE FROM categories WHERE department = $1 AND slug = $2", [department, slug]);
+    await writeAudit(c, by, "category.delete", `${department}/${slug}`);
+    return { ok: true as const, image: rows[0].image?.id };
+  }, CATALOG_LOCK);
+  if (!res.ok) return res;
+  if (res.image) await dropPhotoIfUnused(res.image);
+  return { ok: true };
+}
+
+async function dropPhotoIfUnused(id: string): Promise<void> {
+  if (!(await photoIdsInUse()).has(id)) await deleteMedia([id]);
 }
 
 // ---------------------------------------------------------------- catalogue writes
@@ -88,7 +211,8 @@ export async function saveProduct(input: ProductInput, by: string): Promise<Save
       const current = input.id ? all.find((p) => p.id === input.id) : undefined;
       if (input.id && !current) return { ok: false as const, errors: { form: "This product no longer exists." } };
       const others = all.filter((p) => p.id !== current?.id);
-      const v = validateProduct(input, others, current, new Date().toISOString(), nextProductId(all));
+      const departments = withCustomCategories(await selectCategories(c));
+      const v = validateProduct(input, others, current, new Date().toISOString(), nextProductId(all), departments);
       if (!v.ok) return v;
 
       const p = v.product;
@@ -137,10 +261,13 @@ function describeChanges(a: Product, b: Product): string {
 
 /** CSV import: plan (validate) and, if `apply` and the plan is clean, write it all in one transaction. */
 export async function importProducts(csv: string, apply: boolean, by: string): Promise<ImportPlan> {
-  if (!apply) return planImport(csv, await selectProducts(await live()), new Date().toISOString());
+  if (!apply) {
+    const db = await live();
+    return planImport(csv, await selectProducts(db), new Date().toISOString(), undefined, withCustomCategories(await selectCategories(db)));
+  }
   return tx(async (c) => {
     // Re-plan inside the lock so the import is validated against the catalogue it writes to
-    const plan = planImport(csv, await selectProducts(c), new Date().toISOString());
+    const plan = planImport(csv, await selectProducts(c), new Date().toISOString(), undefined, withCustomCategories(await selectCategories(c)));
     if (plan.errors.length) return plan;
     for (const p of plan.products) await writeProduct(c, p);
     await writeAudit(c, by, "product.import", "catalog", `${plan.created.length} created, ${plan.updated.length} updated, ${plan.variantCount} variants`);

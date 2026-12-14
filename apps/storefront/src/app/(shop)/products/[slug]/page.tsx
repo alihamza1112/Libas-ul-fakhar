@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { categoryLabel, getDepartment } from "@/lib/catalog";
-import { getCatalog, getCatalogProduct } from "@/lib/server/catalog";
+import { getCatalog, getCatalogProduct, getDepartments } from "@/lib/server/catalog";
 import { SITE } from "@/lib/site";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ProductDetail } from "@/components/ProductDetail";
@@ -24,7 +24,8 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const p = await getCatalogProduct(slug);
   if (!p) notFound();
-  const dept = getDepartment(p.department)!;
+  const departments = await getDepartments();
+  const dept = getDepartment(p.department, departments)!;
   const all = await getCatalog();
 
   const related = all.filter((x) => x.id !== p.id && x.department === p.department && x.category === p.category).slice(0, 4);
@@ -59,7 +60,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
   return (
     <div className="mx-auto max-w-7xl px-4">
-      <Breadcrumbs items={[[dept.label, `/collections/${dept.slug}`], [categoryLabel(p), `/collections/${dept.slug}?category=${p.category}`], [p.name]]} />
+      <Breadcrumbs items={[[dept.label, `/collections/${dept.slug}`], [categoryLabel(p, departments), `/collections/${dept.slug}?category=${p.category}`], [p.name]]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <ProductDetail p={p} initialColour={typeof sp.colour === "string" ? sp.colour : undefined} />
 

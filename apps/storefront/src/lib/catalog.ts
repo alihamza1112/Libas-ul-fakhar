@@ -1,4 +1,4 @@
-import type { Colour, DepartmentSlug, Garment, Product, Review, Variant } from "./types";
+import type { Colour, DepartmentSlug, Garment, Product, ProductImage, Review, Variant } from "./types";
 
 // Department/category taxonomy and the seed catalogue. Live products are stored
 // and edited through the admin (src/lib/server/store.ts); SEED_PRODUCTS only
@@ -8,13 +8,30 @@ export interface Category {
   slug: string;
   label: string;
   group: Product["group"];
+  /** Optional photo; without one the category shows its default artwork. */
+  image?: ProductImage;
+  /** Added by the admin (stored in the database) rather than built in. */
+  custom?: boolean;
 }
+
+/** A category the admin added, as stored. */
+export interface CustomCategory {
+  department: DepartmentSlug;
+  slug: string;
+  label: string;
+  group: "Eastern" | "Western" | "Accessories";
+  image?: ProductImage;
+}
+
+export const CATEGORY_GROUPS = ["Eastern", "Western", "Accessories"] as const;
 
 export interface Department {
   slug: DepartmentSlug;
   label: string;
   tagline: string;
   categories: Category[];
+  /** Photo for the home page tile, set by the admin; without one the tile shows default artwork. */
+  image?: ProductImage;
 }
 
 export const DEPARTMENTS: Department[] = [
@@ -286,12 +303,45 @@ function build(def: Def, index: number): Product {
 
 export const SEED_PRODUCTS: Product[] = DEFS.map(build);
 
-export function getDepartment(slug: string): Department | undefined {
-  return DEPARTMENTS.find((d) => d.slug === slug);
+/** The built-in departments with the admin's categories added after each one's own, and any tile photos. */
+export function withCustomCategories(custom: CustomCategory[], images: Partial<Record<string, ProductImage>> = {}): Department[] {
+  return DEPARTMENTS.map((d) => ({
+    ...d,
+    ...(images[d.slug] ? { image: images[d.slug] } : {}),
+    categories: [
+      ...d.categories,
+      ...custom
+        .filter((c) => c.department === d.slug && !d.categories.some((x) => x.slug === c.slug))
+        .map((c): Category => ({ slug: c.slug, label: c.label, group: c.group, image: c.image, custom: true })),
+    ],
+  }));
 }
 
-export function categoryLabel(p: Product): string {
-  return getDepartment(p.department)?.categories.find((c) => c.slug === p.category)?.label ?? p.category;
+export function getDepartment(slug: string, departments: Department[] = DEPARTMENTS): Department | undefined {
+  return departments.find((d) => d.slug === slug);
+}
+
+export function categoryLabel(p: Product, departments: Department[] = DEPARTMENTS): string {
+  return getDepartment(p.department, departments)?.categories.find((c) => c.slug === p.category)?.label ?? p.category;
+}
+
+const CATEGORY_ART: Record<string, Garment> = {
+  kurta: "kurta",
+  "shalwar-kameez": "kameez",
+  waistcoats: "waistcoat",
+  shirts: "shirt",
+  polos: "polo",
+  tees: "tee",
+  trousers: "trouser",
+  frocks: "frock",
+  accessories: "shawl",
+  "gift-box": "giftbox",
+};
+const GROUP_ART: Record<Category["group"], Garment> = { Eastern: "kurta", Western: "shirt", Accessories: "shawl", Gifts: "giftbox" };
+
+/** The artwork a category shows when it has no photo of its own. */
+export function categoryArt(c: Pick<Category, "slug" | "group">): Garment {
+  return CATEGORY_ART[c.slug] ?? GROUP_ART[c.group];
 }
 
 export function discountPct(p: { price: number; compareAt?: number }): number {

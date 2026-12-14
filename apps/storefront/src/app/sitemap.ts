@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-import { DEPARTMENTS } from "@/lib/catalog";
-import { getCatalog } from "@/lib/server/catalog";
+import { getCatalog, getDepartments } from "@/lib/server/catalog";
 import { PAGES } from "@/lib/pages";
 import { SITE } from "@/lib/site";
 
@@ -10,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: u("/"), changeFrequency: "daily", priority: 1 },
     ...["sale", "new-arrivals", "all"].map((s) => ({ url: u(`/collections/${s}`), changeFrequency: "daily" as const, priority: 0.8 })),
-    ...DEPARTMENTS.flatMap((d) => [
+    ...(await getDepartments()).flatMap((d) => [
       { url: u(`/collections/${d.slug}`), changeFrequency: "daily" as const, priority: 0.9 },
       ...d.categories.map((c) => ({ url: u(`/collections/${d.slug}?category=${c.slug}`), changeFrequency: "weekly" as const, priority: 0.7 })),
     ]),

@@ -1,14 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { DEPARTMENTS } from "@/lib/catalog";
+import type { Department } from "@/lib/catalog";
 import { bulkSaleAction, type BulkSaleState } from "../../products-actions";
 
 /** Department/category-wide sale with dates that revert on their own (FR-PRM-01). */
-export function BulkSale() {
+export function BulkSale({ departments }: { departments: Department[] }) {
   const [state, action, pending] = useActionState<BulkSaleState, FormData>(bulkSaleAction, {});
   const [dept, setDept] = useState("all");
-  const cats = DEPARTMENTS.find((d) => d.slug === dept)?.categories ?? [];
+  const cats = departments.find((d) => d.slug === dept)?.categories ?? [];
   return (
     <details className="card disclosure">
       <summary>
@@ -23,7 +23,7 @@ export function BulkSale() {
           Department
           <select name="department" className="field" value={dept} onChange={(e) => setDept(e.target.value)}>
             <option value="all">All departments</option>
-            {DEPARTMENTS.map((d) => <option key={d.slug} value={d.slug}>{d.label}</option>)}
+            {departments.map((d) => <option key={d.slug} value={d.slug}>{d.label}</option>)}
           </select>
         </label>
         <label className="label-wrap">

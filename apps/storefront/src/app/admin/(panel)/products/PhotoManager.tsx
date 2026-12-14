@@ -25,7 +25,7 @@ interface Pending {
 
 const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 // iPhone photos: converted to JPEG in the browser where it can read them (Safari)
-const PICKABLE = [...ACCEPT, "image/heic", "image/heif", ".heic", ".heif"];
+export const PICKABLE = [...ACCEPT, "image/heic", "image/heif", ".heic", ".heif"];
 const MAX_PICK_BYTES = 60 * 1024 * 1024;
 // Bigger photos are scaled to fit SHRINK_TO_EDGE before upload; the server makes the final 4:5 size
 const SHRINK_OVER_BYTES = 8 * 1024 * 1024;
@@ -39,7 +39,7 @@ const isHeic = (file: File) => /heic|heif/i.test(file.type + file.name);
  * re-saved as JPEG, and HEIC is converted where the browser can decode it.
  * Anything already small enough is sent as it is.
  */
-async function prepare(file: File): Promise<File> {
+export async function prepare(file: File): Promise<File> {
   const native = ACCEPT.includes(file.type);
   if (native && file.size <= SHRINK_OVER_BYTES) return file;
   let bmp: ImageBitmap;

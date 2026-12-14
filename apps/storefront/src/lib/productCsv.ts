@@ -1,4 +1,4 @@
-import { COLOUR_SWATCHES } from "./catalog.ts";
+import { COLOUR_SWATCHES, DEPARTMENTS, type Department } from "./catalog.ts";
 import { parseCsv, toCsv } from "./csv.ts";
 import { isoToPktLocal } from "./productPricing.ts";
 import { nextProductId, validateProduct, type ProductInput, type VariantInput } from "./productInput.ts";
@@ -40,7 +40,7 @@ const FIELD_LABEL: Record<string, string> = {
   fabric: "fabric", description: "description", colours: "colour/colour_hex", sizes: "size", variants: "sku/stock",
 };
 
-export function planImport(text: string, existing: Product[], nowIso: string, maxRows = 5000): ImportPlan {
+export function planImport(text: string, existing: Product[], nowIso: string, maxRows = 5000, departments: Department[] = DEPARTMENTS): ImportPlan {
   const plan: ImportPlan = { products: [], created: [], updated: [], variantCount: 0, errors: [], warnings: [] };
   const rows = parseCsv(text);
   if (rows.length < 2) {
@@ -140,7 +140,7 @@ export function planImport(text: string, existing: Product[], nowIso: string, ma
 
     const others = pool.filter((p) => p.slug !== handle && p.id !== current?.id);
     const newId = current?.id ?? nextProductId(idSource);
-    const res = validateProduct(input, others, current, nowIso, newId);
+    const res = validateProduct(input, others, current, nowIso, newId, departments);
     if (!res.ok) {
       for (const [field, msg] of Object.entries(res.errors)) {
         plan.errors.push({ row: g.rows[0].n, handle, message: `${FIELD_LABEL[field] ?? field}: ${msg}` });
