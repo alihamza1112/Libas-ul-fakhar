@@ -24,8 +24,13 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_WHATSAPP=$NEXT_PUBLIC_WHATSAPP
 # The catalogue is prerendered, so the build reads the database. The connection
 # string arrives as a build secret: it is never stored in an image layer.
+# New migrations are applied first, so pages that read a newly added table can be
+# prerendered. Migrations only add to the schema, so the running (older) app is
+# unaffected; the start command below then finds nothing left to apply.
 RUN --mount=type=secret,id=database_url \
-    DATABASE_URL="$(cat /run/secrets/database_url)" npm run build
+    export DATABASE_URL="$(cat /run/secrets/database_url)" && \
+    node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db.ts migrate && \
+    npm run build
 
 # ---------------------------------------------------------------- runtime
 FROM base AS runner

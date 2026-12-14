@@ -90,7 +90,7 @@ docker compose build app
 docker compose up -d
 ```
 
-New migrations in `apps/storefront/db/migrations/` apply on start. Your data, photos and settings stay in their volumes and `.env`.
+New migrations in `apps/storefront/db/migrations/` are applied by the build (pages that read a new table need it there) and checked again on start. Your data, photos and settings stay in their volumes and `.env`.
 
 Settings that start with `NEXT_PUBLIC_` are built into the site, so after changing them run `docker compose build app` again. Other settings only need `docker compose up -d`.
 
